@@ -1,4 +1,57 @@
 (function () {
+  function buildDemoUrl(options) {
+    options = options || {};
+    const baseUrl = options.baseUrl || window.location.href;
+    const url = new URL(baseUrl);
+    const params = url.searchParams;
+    ['brand', 'phone', 'area'].forEach(function (key) {
+      const value = typeof options[key] === 'string'
+        ? options[key].trim()
+        : '';
+      if (value) {
+        params.set(key, value);
+      }
+    });
+    url.search = params.toString();
+    return url.toString();
+  }
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand('copy');
+    textarea.remove();
+    if (!copied) {
+      throw new Error('Copy command was blocked');
+    }
+  }
+
+  async function copyDemoUrl(options) {
+    options = options || {};
+    const url = options.url || buildDemoUrl(options);
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(url);
+        return;
+      }
+      fallbackCopy(url);
+    } catch (error) {
+      fallbackCopy(url);
+    }
+  }
+
+  window.buildDemoUrl = buildDemoUrl;
+  window.copyDemoUrl = copyDemoUrl;
+  window.DemoUrlHelper = {
+    buildDemoUrl: buildDemoUrl,
+    copyDemoUrl: copyDemoUrl
+  };
+
   const params = new URLSearchParams(window.location.search);
   const banner = document.getElementById('demo-preview-banner');
   let applied = false;
@@ -80,5 +133,26 @@
 
   if (applied) {
     banner.hidden = false;
+  }
+
+  const copyButton = document.querySelector('[data-copy-demo-url]');
+  if (copyButton) {
+    const builderEnabled = params.get('builder') === '1';
+    copyButton.hidden = !applied && !builderEnabled;
+    copyButton.addEventListener('click', async function () {
+      const label = copyButton.textContent;
+      try {
+        await copyDemoUrl({ url: window.location.href });
+        copyButton.textContent = 'Copied';
+        window.setTimeout(function () {
+          copyButton.textContent = label;
+        }, 1500);
+      } catch (error) {
+        copyButton.textContent = 'Copy failed';
+        window.setTimeout(function () {
+          copyButton.textContent = label;
+        }, 1500);
+      }
+    });
   }
 })();
