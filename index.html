@@ -15,7 +15,7 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="#">
-        <span class="brand-mark" aria-hidden="true">HP</span>
+        <span class="brand-mark" aria-hidden="true" data-demo-initials>HP</span>
         <span data-demo-brand>Harbourline Plumbing</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
@@ -210,7 +210,7 @@
             Leave your suburb and what needs fixing. Our on-duty technician texts back within 15 minutes.
           </p>
           <p class="contact-note">
-            <strong>Harbourline Plumbing &amp; Gas</strong><br />
+            <strong data-demo-brand>Harbourline Plumbing &amp; Gas</strong><br />
             Direct dispatch: <a href="tel:+61290004120" data-demo-phone>02 9000 4120</a><br />
             Hours: Mon–Sat 7am–6pm · 24/7 Emergency Line
           </p>
@@ -283,12 +283,46 @@
   <script>
 (() => {
   const params = new URLSearchParams(window.location.search);
+  const cleanText = (value, limit) =>
+    (value || "")
+      .replace(/[\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, limit)
+      .trim();
+  const brand = cleanText(params.get("brand"), 60);
+  const phoneInput = cleanText(params.get("phone"), 24);
+  const area = cleanText(params.get("area"), 60);
+  const banner = document.getElementById("demo-preview-banner");
+  let applied = false;
 
-  const brand = (params.get("brand") || "").trim();
-  const phone = (params.get("phone") || "").trim();
-  const area = (params.get("area") || "").trim();
+  const escapeRegex = (value) =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const defaultBrandFull =
+    document.querySelector(".contact-note strong[data-demo-brand]")
+      ?.textContent.trim() || "";
+  const defaultBrandShort =
+    document.querySelector(".brand [data-demo-brand]")
+      ?.textContent.trim() || "";
+  const defaultArea =
+    (document.querySelector("[data-demo-area]")?.textContent || "")
+      .replace(/\s*&.*$/, "")
+      .trim();
 
-  // Derive initials from brand (e.g., "Marrickville Drain Co" -> "MDC", max 3 chars)
+  const replaceBrand = (text, nextBrand) =>
+    [defaultBrandFull, defaultBrandShort]
+      .filter(Boolean)
+      .reduce(
+        (result, fallback) =>
+          result.replace(new RegExp(escapeRegex(fallback), "gi"), nextBrand),
+        text
+      );
+
+  const replaceArea = (text, nextArea) =>
+    defaultArea
+      ? text.replace(new RegExp(escapeRegex(defaultArea), "gi"), nextArea)
+      : text;
+
   const getInitials = (name) =>
     name
       .replace(/[^A-Za-z0-9\s]/g, " ")
@@ -299,59 +333,90 @@
       .map((part) => part[0].toUpperCase())
       .join("");
 
-  const replaceHarbourline = (text, nextBrand) =>
-    text.replace(/Harbourline Plumbing\s*&\s*Gas/gi, nextBrand);
-
   if (brand) {
-    // 1. Browser <title>
-    document.title = replaceHarbourline(document.title, brand);
+    document.title = replaceBrand(document.title, brand);
 
-    // 2. Initials badge (adjust selector to match your markup)
-    const badgeEl = document.querySelector("[data-brand-initials], .brand-initials, .monogram");
-    if (badgeEl) {
-      badgeEl.textContent = getInitials(brand);
+    const metaDescription = document.querySelector('meta[name="description"]');
+    if (metaDescription) {
+      metaDescription.setAttribute(
+        "content",
+        replaceBrand(metaDescription.getAttribute("content") || "", brand)
+      );
     }
 
-    // 3. Callback / dispatch block & 4. Footer copyright
-    // Replace only exact/contained Harbourline strings inside targeted containers
-    const targets = document.querySelectorAll(
-      "[data-brand-name], .callback-brand, .dispatch-brand, footer, .site-footer"
-    );
+    document.querySelectorAll(
+      "[data-demo-brand], [data-brand-name], .callback-brand, .dispatch-brand"
+    ).forEach((el) => {
+      el.textContent = replaceBrand(el.textContent, brand);
+    });
 
-    targets.forEach((el) => {
-      if (el.matches("[data-brand-name], .callback-brand, .dispatch-brand")) {
-        el.textContent = replaceHarbourline(el.textContent, brand);
-        return;
-      }
-
-      // For footer/containers with nested nodes, walk text nodes only
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    document.querySelectorAll("footer, .site-footer").forEach((container) => {
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
       let node;
       while ((node = walker.nextNode())) {
-        if (/Harbourline Plumbing\s*&\s*Gas/i.test(node.nodeValue)) {
-          node.nodeValue = replaceHarbourline(node.nodeValue, brand);
-        }
+        node.nodeValue = replaceBrand(node.nodeValue, brand);
       }
     });
+
+    const initials = getInitials(brand);
+    if (initials) {
+      document.querySelectorAll(
+        "[data-demo-initials], [data-brand-initials], .brand-initials, .monogram"
+      ).forEach((el) => {
+        el.textContent = initials;
+      });
+    }
+    applied = true;
   }
 
-  if (phone) {
-    const digits = phone.replace(/[^\d+]/g, "");
-    document.querySelectorAll('a[href^="tel:"]').forEach((link) => {
-      link.href = `tel:${digits}`;
-      if (/^\+?[\d\s()-]+$/.test(link.textContent.trim())) {
-        link.textContent = phone;
-      }
-    });
+  if (phoneInput) {
+    const phone = phoneInput
+      .replace(/[^\d+\s().-]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length >= 8 && digits.length <= 15) {
+      const hasLeadingPlus = phone.startsWith("+");
+      const telHref = "tel:" + (hasLeadingPlus ? "+" : "") + digits;
+
+      document.querySelectorAll('a[href^="tel:"]').forEach((link) => {
+        link.setAttribute("href", telHref);
+        const span = link.querySelector("span");
+        if (span) {
+          span.textContent = "Call " + phone;
+        } else if (link.classList.contains("btn--full")) {
+          link.textContent = "Tap to Call · " + phone;
+        } else if (link.closest(".contact-note")) {
+          link.textContent = phone;
+        } else {
+          link.textContent = "Call " + phone;
+        }
+      });
+      applied = true;
+    }
   }
 
   if (area) {
-    document.querySelectorAll("[data-service-area], .area-pill, .location-pill").forEach((el) => {
-      el.textContent = area;
-    });
-    if (document.title.includes("Inner West Sydney")) {
-      document.title = document.title.replace("Inner West Sydney", area);
+    document.title = replaceArea(document.title, area);
+
+    const metaDescription = document.querySelector('meta[name="description"]');
+    if (metaDescription) {
+      metaDescription.setAttribute(
+        "content",
+        replaceArea(metaDescription.getAttribute("content") || "", area)
+      );
     }
+
+    document.querySelectorAll(
+      "[data-demo-area], [data-service-area], .area-pill, .location-pill"
+    ).forEach((el) => {
+      el.textContent = replaceArea(el.textContent, area);
+    });
+    applied = true;
+  }
+
+  if (applied && banner) {
+    banner.hidden = false;
   }
 })();
 </script>

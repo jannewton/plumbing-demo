@@ -52,7 +52,7 @@
   const area = cleanText(params.get('area') || '', 60);
   if (area) {
     document.querySelectorAll('[data-demo-area]').forEach(function (element) {
-      element.textContent = area;
+      element.textContent = element.textContent.replace(/Inner West Sydney/gi, area);
     });
     applied = true;
   }
