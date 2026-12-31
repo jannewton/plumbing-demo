@@ -219,15 +219,15 @@
         <form class="quote-form" id="demoForm">
           <label>
             <span>Your Name</span>
-            <input type="text" name="name" required placeholder="Samira Patel" />
+            <input type="text" name="name" autocomplete="name" required placeholder="Samira Patel" />
           </label>
           <label>
             <span>Mobile &amp; Suburb</span>
-            <input type="text" name="contact" required placeholder="0412 000 000 · Newtown" />
+            <input type="text" name="contact" autocomplete="off" required placeholder="0412 000 000 · Newtown" />
           </label>
           <label>
             <span>What needs fixing?</span>
-            <textarea name="issue" rows="3" placeholder="No hot water since this morning, gas storage unit..."></textarea>
+            <textarea name="issue" autocomplete="off" rows="3" placeholder="No hot water since this morning, gas storage unit..."></textarea>
           </label>
           <button type="submit" class="btn btn--primary">Get Fast Callback</button>
           <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
