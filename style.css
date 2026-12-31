@@ -46,6 +46,18 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
+.demo-preview-banner {
+  position: sticky;
+  top: 68px;
+  z-index: 25;
+  padding: 8px 24px;
+  background: var(--surface);
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
 .header-inner {
   display: flex;
   align-items: center;
