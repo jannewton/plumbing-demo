@@ -280,5 +280,80 @@
       });
     })();
   </script>
+  <script>
+(() => {
+  const params = new URLSearchParams(window.location.search);
+
+  const brand = (params.get("brand") || "").trim();
+  const phone = (params.get("phone") || "").trim();
+  const area = (params.get("area") || "").trim();
+
+  // Derive initials from brand (e.g., "Marrickville Drain Co" -> "MDC", max 3 chars)
+  const getInitials = (name) =>
+    name
+      .replace(/[^A-Za-z0-9\s]/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 3)
+      .map((part) => part[0].toUpperCase())
+      .join("");
+
+  const replaceHarbourline = (text, nextBrand) =>
+    text.replace(/Harbourline Plumbing\s*&\s*Gas/gi, nextBrand);
+
+  if (brand) {
+    // 1. Browser <title>
+    document.title = replaceHarbourline(document.title, brand);
+
+    // 2. Initials badge (adjust selector to match your markup)
+    const badgeEl = document.querySelector("[data-brand-initials], .brand-initials, .monogram");
+    if (badgeEl) {
+      badgeEl.textContent = getInitials(brand);
+    }
+
+    // 3. Callback / dispatch block & 4. Footer copyright
+    // Replace only exact/contained Harbourline strings inside targeted containers
+    const targets = document.querySelectorAll(
+      "[data-brand-name], .callback-brand, .dispatch-brand, footer, .site-footer"
+    );
+
+    targets.forEach((el) => {
+      if (el.matches("[data-brand-name], .callback-brand, .dispatch-brand")) {
+        el.textContent = replaceHarbourline(el.textContent, brand);
+        return;
+      }
+
+      // For footer/containers with nested nodes, walk text nodes only
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (/Harbourline Plumbing\s*&\s*Gas/i.test(node.nodeValue)) {
+          node.nodeValue = replaceHarbourline(node.nodeValue, brand);
+        }
+      }
+    });
+  }
+
+  if (phone) {
+    const digits = phone.replace(/[^\d+]/g, "");
+    document.querySelectorAll('a[href^="tel:"]').forEach((link) => {
+      link.href = `tel:${digits}`;
+      if (/^\+?[\d\s()-]+$/.test(link.textContent.trim())) {
+        link.textContent = phone;
+      }
+    });
+  }
+
+  if (area) {
+    document.querySelectorAll("[data-service-area], .area-pill, .location-pill").forEach((el) => {
+      el.textContent = area;
+    });
+    if (document.title.includes("Inner West Sydney")) {
+      document.title = document.title.replace("Inner West Sydney", area);
+    }
+  }
+})();
+</script>
 </body>
 </html>
