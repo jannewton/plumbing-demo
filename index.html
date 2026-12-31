@@ -377,19 +377,27 @@
     const digits = phone.replace(/\D/g, "");
     if (digits.length >= 8 && digits.length <= 15) {
       const hasLeadingPlus = phone.startsWith("+");
-      const telHref = "tel:" + (hasLeadingPlus ? "+" : "") + digits;
+      const telHref = hasLeadingPlus
+        ? "tel:+".concat(digits)
+        : digits.length === 10 && digits.startsWith("0")
+          ? "tel:+61".concat(digits.slice(1))
+          : "tel:".concat(digits);
+      const firstTelLink = document.querySelector('a[href^="tel:"]');
+      const defaultPhoneMatch = firstTelLink?.textContent.match(
+        /(?:\+?\d[\d\s().-]*\d)/
+      );
+      const defaultPhone = defaultPhoneMatch
+        ? defaultPhoneMatch[0].trim()
+        : "";
 
       document.querySelectorAll('a[href^="tel:"]').forEach((link) => {
         link.setAttribute("href", telHref);
-        const span = link.querySelector("span");
-        if (span) {
-          span.textContent = "Call " + phone;
-        } else if (link.classList.contains("btn--full")) {
-          link.textContent = "Tap to Call · " + phone;
-        } else if (link.closest(".contact-note")) {
-          link.textContent = phone;
-        } else {
-          link.textContent = "Call " + phone;
+        if (defaultPhone) {
+          const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            node.nodeValue = node.nodeValue.split(defaultPhone).join(phone);
+          }
         }
       });
       applied = true;

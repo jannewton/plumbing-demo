@@ -22,22 +22,28 @@
     }
 
     const hasLeadingPlus = phone.startsWith('+');
+    let href;
+    if (hasLeadingPlus) {
+      href = 'tel:+' + digits;
+    } else if (digits.length === 10 && digits.startsWith('0')) {
+      href = 'tel:+61' + digits.slice(1);
+    } else {
+      href = 'tel:' + digits;
+    }
     return {
       display: phone,
-      href: 'tel:' + (hasLeadingPlus ? '+' : '') + digits
+      href: href
     };
   }
 
-  function setPhoneLinkText(link, display) {
-    const span = link.querySelector('span');
-    if (span) {
-      span.textContent = 'Call ' + display;
-    } else if (link.classList.contains('btn--full')) {
-      link.textContent = 'Tap to Call · ' + display;
-    } else if (link.closest('.contact-note')) {
-      link.textContent = display;
-    } else {
-      link.textContent = 'Call ' + display;
+  function replacePhoneText(link, defaultPhone, display) {
+    if (!defaultPhone) {
+      return;
+    }
+    const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      node.nodeValue = node.nodeValue.split(defaultPhone).join(display);
     }
   }
 
@@ -59,9 +65,15 @@
 
   const phone = cleanPhone(params.get('phone') || '');
   if (phone) {
+    const firstTelLink = document.querySelector('a[href^="tel:"]');
+    const defaultPhoneMatch = firstTelLink &&
+      firstTelLink.textContent.match(/(?:\+?\d[\d\s().-]*\d)/);
+    const defaultPhone = defaultPhoneMatch
+      ? defaultPhoneMatch[0].trim()
+      : '';
     document.querySelectorAll('[data-demo-phone]').forEach(function (link) {
       link.setAttribute('href', phone.href);
-      setPhoneLinkText(link, phone.display);
+      replacePhoneText(link, defaultPhone, phone.display);
     });
     applied = true;
   }
