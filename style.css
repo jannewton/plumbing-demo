@@ -59,6 +59,7 @@ body {
 }
 
 .header-inner {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -589,6 +590,73 @@ h3 {
   border-color: var(--accent);
 }
 
+.menu-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.menu-toggle:hover {
+  border-color: var(--accent);
+}
+
+.mobile-nav {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 49;
+  max-height: calc(100vh - 136px);
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  overflow-y: auto;
+}
+
+.mobile-nav[hidden] {
+  display: none;
+}
+
+.mobile-nav a {
+  display: block;
+  min-width: 0;
+  padding: 12px 14px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.mobile-nav a:hover,
+.mobile-nav a:focus-visible {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+.mobile-nav .mobile-nav-call {
+  margin-top: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-align: center;
+}
+
+.mobile-nav .mobile-nav-call:hover,
+.mobile-nav .mobile-nav-call:focus-visible {
+  background: var(--accent-hover);
+  color: var(--accent-ink);
+}
+
 /* Show sun in dark mode, moon in light mode */
 .icon-moon {
   display: none;
@@ -606,5 +674,10 @@ h3 {
 @media (min-width: 820px) {
   .header-actions .btn {
     display: inline-flex;
+  }
+
+  .menu-toggle,
+  .mobile-nav {
+    display: none !important;
   }
 }

@@ -156,3 +156,43 @@
     });
   }
 })();
+
+(function () {
+  const menuToggle = document.getElementById('menuToggle');
+  const mobileNav = document.getElementById('mobile-nav');
+  if (!menuToggle || !mobileNav) {
+    return;
+  }
+
+  function closeMenu() {
+    mobileNav.hidden = true;
+    menuToggle.setAttribute('aria-expanded', 'false');
+  }
+
+  menuToggle.addEventListener('click', function () {
+    const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+    if (isOpen) {
+      closeMenu();
+      return;
+    }
+    mobileNav.hidden = false;
+    menuToggle.setAttribute('aria-expanded', 'true');
+  });
+
+  mobileNav.querySelectorAll('a').forEach(function (link) {
+    link.addEventListener('click', closeMenu);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+      closeMenu();
+      menuToggle.focus();
+    }
+  });
+
+  window.addEventListener('resize', function () {
+    if (window.innerWidth >= 820) {
+      closeMenu();
+    }
+  });
+})();
